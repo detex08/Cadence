@@ -1,0 +1,26 @@
+# OS / Explorer clutter
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# Editors & IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Extension packaging & build artifacts
+*.crx
+*.pem
+*.zip
+dist/
+build/
+
+# Logs & environment
+*.log
+.env
+.env.*
+node_modules/

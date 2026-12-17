@@ -1,0 +1,73 @@
+{
+  "manifest_version": 3,
+  "name": "Cadence — Synced Lyric Stage",
+  "version": "2.0.0",
+  "description": "Apple Music-inspired synced lyric overlay for Spotify Web and YouTube Music in Brave — dynamic 4-color mesh, spring scrolling, Document PiP, and Dynamic Island HUD.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Cadence — Synced Lyric Stage",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://open.spotify.com/*",
+    "https://music.youtube.com/*",
+    "https://lrclib.net/*",
+    "https://i.scdn.co/*",
+    "https://mosaic.scdn.co/*",
+    "https://itunes.apple.com/*",
+    "https://is1-ssl.mzstatic.com/*",
+    "https://lh3.googleusercontent.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.youtube.com/*"
+      ],
+      "js": [
+        "colorExtractor.js",
+        "lyricsEngine.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "styles.css",
+        "icons/*.png"
+      ],
+      "matches": [
+        "https://open.spotify.com/*",
+        "https://music.youtube.com/*"
+      ]
+    }
+  ],
+  "commands": {
+    "toggle-stage": {
+      "suggested_key": {
+        "default": "Alt+L"
+      },
+      "description": "Toggle Cadence Lyric Stage"
+    }
+  }
+}

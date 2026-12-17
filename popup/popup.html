@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadence</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <header class="header">
+      <div class="brand">
+        <img src="../icons/icon32.png" alt="" class="logo" />
+        <div>
+          <h1>Cadence</h1>
+          <p class="subtitle">Spotify Web &amp; YouTube Music</p>
+        </div>
+      </div>
+      <span class="status-dot" id="status-badge">Checking…</span>
+    </header>
+
+    <section class="now-playing">
+      <img id="track-art" class="art" src="../icons/icon48.png" alt="" />
+      <div class="meta">
+        <div id="track-title" class="track-title">No music tab found</div>
+        <div id="track-artist" class="track-artist">Open Spotify Web or YouTube Music</div>
+      </div>
+    </section>
+
+    <div class="cta-row">
+      <button id="toggle-stage-btn" class="btn-primary" type="button">Open Stage (Alt+L)</button>
+      <button id="pip-btn" class="btn-secondary" type="button" title="Always-on-top Picture-in-Picture">PiP</button>
+    </div>
+
+    <section class="section">
+      <div class="section-label">Scroll Stages</div>
+      <div class="themes" id="stage-grid">
+        <button class="theme-chip" data-stage="apple-glass" type="button">Apple Glass</button>
+        <button class="theme-chip" data-stage="neon-vinyl" type="button">Neon Vinyl</button>
+        <button class="theme-chip" data-stage="editorial" type="button">Editorial</button>
+        <button class="theme-chip" data-stage="minimal-zen" type="button">Minimal Zen</button>
+        <button class="theme-chip" data-stage="kinetic-prism" type="button">Prism (Kinetic)</button>
+        <button class="theme-chip" data-stage="ember-drift" type="button">Ember (Kinetic)</button>
+        <button class="theme-chip" data-stage="monolith-echo" type="button">Monolith (Kinetic)</button>
+        <button class="theme-chip" data-stage="liquid-tide" type="button">Tide (Kinetic)</button>
+        <button class="theme-chip" data-stage="rapid-shutter" type="button">Rapid (Fast / Rap)</button>
+      </div>
+    </section>
+
+    <section class="section">
+      <label class="toggle-row">
+        <span>Auto-open on song play</span>
+        <input type="checkbox" id="opt-autoOpen" />
+      </label>
+      <label class="toggle-row">
+        <span>Reduced Motion</span>
+        <input type="checkbox" id="opt-reducedMotion" />
+      </label>
+    </section>
+
+    <footer class="footer">
+      <span><code>1-9</code> Stages</span>
+      <span><code>D</code> Island</span>
+      <span><code>P</code> PiP</span>
+      <span><code>[ ]</code> Sync</span>
+    </footer>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
