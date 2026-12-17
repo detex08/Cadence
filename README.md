@@ -54,19 +54,25 @@ Full-screen lyric stages that hide the album column to showcase large, animated 
 5. **Prism (`5` — `kinetic-prism`)**
    - **Atmosphere**: Two diagonal blurred light beams sweeping across the screen in opposite directions around a slowly rotating central diamond outline.
    - **Typography & Motion**: Phrases cycle through 4 alternating screen anchor zones (top-left, center-right, bottom-left, center). Words rise cleanly out of vertical clip masks with subtle tilt and blur-to-sharp stagger, then lift and dissolve upward on exit.
+    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/8ffe98d4-cf17-43ac-ba6f-c0082543b717" />
+
 6. **Ember (`6` — `ember-drift`)**
    - **Atmosphere**: A warm, breathing horizon glow along the bottom edge paired with 12 glowing ember motes rising and drifting upward across the screen.
    - **Typography & Motion**: Words materialize gently out of warm blurred glow across the 4 screen anchor zones, then float upward and widen into smoke as they exit.
+    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f1c1a92e-fb52-4d72-b6b3-c7e708286414" />
 7. **Monolith (`7` — `monolith-echo`)**
    - **Atmosphere**: Architectural centered hairline crosshairs, a vertical sweeping scanline, and dual concentric radar rings that pulse and scale with `--energy` and `--ambient-pulse`.
    - **Typography & Motion**: Features a massive outlined background echo of the phrase's longest word, a solid unified slab clip-wipe entrance, an energy-reactive accent underline rule, and an interactive on-deck **"Next"** line preview directly beneath the active phrase.
+    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ac4e1900-a0c2-4c91-9cbc-245b0812efe1" />
 8. **Tide (`8` — `liquid-tide`)**
    - **Atmosphere**: A breathing central aura, dual concentric ripple rings, and two layered SVG sine-wave horizons along the bottom that drift and swell with `--energy`.
    - **Typography & Motion**: Centered phrases step smoothly through top, middle, and bottom tide elevations. Words crest in like buoyant swells and continue a gentle staggered ocean bob while active, paired with a progressive **"Next"** line preview below.
+    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/46dd06c8-49b6-4129-a40d-2291ab5cccfd" />
 9. **Rapid (`9` — `rapid-shutter`)**
    - **Atmosphere**: Dimmed backdrop mesh (`0.36` opacity), darker veil, and a crisp hairline perimeter frame built for dense, fast rap tracks.
    - **Typography & Motion**: Left-aligned, high-contrast typography with dense-line auto-sizing, an energy-compressed vertical accent edge bar, a horizontal `--line-progress` bar paced to the active vocal window (completing when vocals end rather than stretching across instrumental gaps), clean shutter-out dismissal during long instrumental-only sections, timestamp-compressed horizontal clip-path shutter wipes, and live word-by-word contrast punch locked to song time (`<mm:ss.xx>` word timings when present, or proportional phrasing fallback).
-
+    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/7889657e-f99c-4ff0-98b3-544c72eabdce" />
+ 
 ---
 
 ## Architecture
