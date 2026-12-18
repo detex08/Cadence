@@ -12,6 +12,181 @@ const DEFAULT_SETTINGS = {
 
 const coverCache = new Map();
 
+const CENSORED_TOKEN_RE = /\p{L}\*{1,}\p{L}|\p{L}\*{2,}|\*{2,}\p{L}|\*{3,}/gu;
+
+const EXPLICIT_LEXICON = [
+  'ass', 'hoe', 'fag',
+  'fuck', 'shit', 'dick', 'damn', 'cock', 'cunt', 'slut', 'piss', 'tits', 'thot', 'dyke', 'fags', 'crap',
+  'bitch', 'nigga', 'pussy', 'whore', 'prick', 'dicks', 'fucks', 'shits', 'asses', 'sluts', 'cocks', 'cunts', 'hoes',
+  'fucker', 'fuckin', 'niggas', 'nigger', 'fucked', 'shitty', 'bitchy', 'whores', 'faggot', 'retard', 'asshat',
+  'fucking', 'bitches', 'asshole', 'bastard', 'niggers', 'faggots', 'retards', 'jackass', 'dipshit', 'bullshit',
+  'assholes', 'fuckers', 'fuckboy', 'fuckboi', 'goddamn',
+  'motherfucker', 'motherfuckers', 'motherfucking', 'motherfuckin',
+  'mothafucka', 'mothafuckas', 'mothafuckin', 'mothafucking',
+];
+
+function countCensoredTokens(text) {
+  if (!text) return 0;
+  const matches = String(text).match(CENSORED_TOKEN_RE);
+  return matches ? matches.length : 0;
+}
+
+function applyCasePattern(sourceCore, replacementWord) {
+  const letters = sourceCore.replace(/[^a-zA-Z]/g, '');
+  if (letters.length >= 2 && letters === letters.toUpperCase()) {
+    return replacementWord.toUpperCase();
+  }
+  if (letters.length >= 1 && letters[0] === letters[0].toUpperCase() && letters[0] !== letters[0].toLowerCase()) {
+    return replacementWord[0].toUpperCase() + replacementWord.slice(1);
+  }
+  return replacementWord;
+}
+
+function matchesCensorPattern(censoredCore, candidateWord) {
+  const pat = censoredCore.toLowerCase();
+  const cand = candidateWord.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  if (!cand || pat.length !== cand.length) return false;
+  for (let i = 0; i < pat.length; i++) {
+    if (pat[i] !== '*' && pat[i] !== cand[i]) return false;
+  }
+  return true;
+}
+
+function unmaskToken(rawToken) {
+  if (!rawToken || !rawToken.includes('*')) return rawToken;
+  const m = rawToken.match(/^([^\p{L}\p{N}*]*)([\p{L}\p{N}*]+)([^\p{L}\p{N}*]*)$/u);
+  if (!m) return rawToken;
+  const [, prefix, core, suffix] = m;
+  if (!/\p{L}/u.test(core) || !/\*/.test(core)) return rawToken;
+
+  const coreLower = core.toLowerCase();
+  let pool = EXPLICIT_LEXICON;
+  if (suffix.startsWith("'")) {
+    pool = ['fuckin', 'motherfuckin', 'mothafuckin', ...EXPLICIT_LEXICON];
+  }
+
+  for (const word of pool) {
+    if (matchesCensorPattern(coreLower, word)) {
+      return `${prefix}${applyCasePattern(core, word)}${suffix}`;
+    }
+  }
+  return rawToken;
+}
+
+function unmaskLyricsText(text) {
+  if (!text || !text.includes('*')) return text;
+  return String(text)
+    .split(/(\r?\n)/)
+    .map((part) => {
+      if (part === '\n' || part === '\r\n') return part;
+      // Preserve [mm:ss.xx] and <mm:ss.xx> tags untouched
+      return part.replace(/(\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]|<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>)|([^\s<>\[\]]+)/g, (full, tag, tok) => {
+        if (tag) return tag;
+        return unmaskToken(tok);
+      });
+    })
+    .join('');
+}
+
+function normWordSimple(w) {
+  return String(w || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function uncensorFromReferences(lyricsText, referenceTexts) {
+  if (!lyricsText || !lyricsText.includes('*')) return lyricsText;
+
+  const refLines = [];
+  for (const ref of referenceTexts) {
+    if (!ref || typeof ref !== 'string') continue;
+    for (const rawLine of ref.split(/\r?\n/)) {
+      const clean = rawLine
+        .replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]/g, '')
+        .replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, '')
+        .trim();
+      if (!clean || countCensoredTokens(clean) > 0) continue;
+      const words = clean.split(/\s+/).filter(Boolean);
+      if (words.length > 0) refLines.push(words);
+    }
+  }
+
+  if (refLines.length === 0) return unmaskLyricsText(lyricsText);
+
+  const outLines = String(lyricsText).split(/\r?\n/).map((line) => {
+    if (!line.includes('*')) return line;
+    const chunks = [];
+    const wordIndices = [];
+    const re = /(\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\]|<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>|\s+)|([^\s<>\[\]]+)/g;
+    let match;
+    let last = 0;
+    while ((match = re.exec(line)) !== null) {
+      if (match.index > last) chunks.push(line.slice(last, match.index));
+      if (match[2]) wordIndices.push(chunks.length);
+      chunks.push(match[0]);
+      last = re.lastIndex;
+    }
+    if (last < line.length) chunks.push(line.slice(last));
+
+    const lineWords = wordIndices.map((idx) => chunks[idx]);
+    if (lineWords.length === 0) return line;
+
+    let bestRef = null;
+    let bestMatches = 0;
+    for (const refWords of refLines) {
+      if (refWords.length !== lineWords.length) continue;
+      let matchCount = 0;
+      let comparable = 0;
+      let compatible = true;
+      for (let i = 0; i < lineWords.length; i++) {
+        const lw = lineWords[i];
+        const rw = refWords[i];
+        if (lw.includes('*')) {
+          const m = lw.match(/^([^\p{L}\p{N}*]*)([\p{L}\p{N}*]+)([^\p{L}\p{N}*]*)$/u);
+          const rwClean = normWordSimple(rw);
+          if (!m || !rwClean) {
+            compatible = false;
+            break;
+          }
+          const core = m[2].toLowerCase();
+          const hasLetters = /\p{L}/u.test(core);
+          if (hasLetters && !matchesCensorPattern(core, rwClean)) {
+            // Also allow variable-length * (e.g. f*ck -> fuck or f**k -> fuck)
+            const regexStr = '^' + core.replace(/[.*+?^${}()|[\]\\]/g, (ch) => (ch === '*' ? '.+' : '\\' + ch)) + '$';
+            if (!new RegExp(regexStr, 'u').test(rwClean)) {
+              compatible = false;
+              break;
+            }
+          }
+        } else {
+          comparable++;
+          if (normWordSimple(lw) === normWordSimple(rw)) matchCount++;
+        }
+      }
+      if (compatible && (comparable === 0 || matchCount >= Math.ceil(comparable * 0.6)) && matchCount >= bestMatches) {
+        bestMatches = matchCount;
+        bestRef = refWords;
+      }
+    }
+
+    if (bestRef) {
+      for (let i = 0; i < wordIndices.length; i++) {
+        const lw = lineWords[i];
+        if (!lw.includes('*')) continue;
+        const m = lw.match(/^([^\p{L}\p{N}*]*)([\p{L}\p{N}*]+)([^\p{L}\p{N}*]*)$/u);
+        const rwClean = bestRef[i].replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+        if (m && rwClean) {
+          chunks[wordIndices[i]] = `${m[1]}${applyCasePattern(m[2], rwClean)}${m[3]}`;
+        }
+      }
+      return chunks.join('');
+    }
+    return line;
+  });
+
+  return unmaskLyricsText(outLines.join('\n'));
+}
+
 function normalizeText(str) {
   return (str || '')
     .toLowerCase()
@@ -77,6 +252,19 @@ function scoreCandidate(item, targetTitle, targetArtist, durationSec) {
     else if (delta <= 10) score += 10;
     else if (delta > 25) score -= 40;
   }
+
+  const rawItemName = `${item.trackName || item.name || ''} ${item.albumName || ''}`;
+  if (
+    /\b(clean|radio\s*edit|edited|censored|kidz)\b/i.test(rawItemName) &&
+    !/\b(clean|radio\s*edit|edited|censored)\b/i.test(targetTitle || '')
+  ) {
+    score -= 85;
+  }
+
+  const censoredCount = countCensoredTokens(item.syncedLyrics || item.plainLyrics || '');
+  if (censoredCount > 0) {
+    score -= Math.min(130, 50 + censoredCount * 15);
+  }
   return score;
 }
 
@@ -94,7 +282,12 @@ async function lookupLrclib(track) {
   if (durationSec > 0) exactParams.set('duration', String(durationSec));
 
   const exact = await fetchJson(`${LRCLIB_BASE}/get?${exactParams.toString()}`);
-  if (exact && exact.syncedLyrics) {
+  if (
+    exact &&
+    exact.syncedLyrics &&
+    countCensoredTokens(exact.syncedLyrics) === 0 &&
+    !/\b(clean|radio\s*edit|edited|censored)\b/i.test(`${exact.trackName || ''} ${exact.albumName || ''}`)
+  ) {
     return {
       source: 'lrclib-get',
       syncedLyrics: exact.syncedLyrics,
@@ -120,7 +313,13 @@ async function lookupLrclib(track) {
     const list = await fetchJson(`${LRCLIB_BASE}/search?${q.toString()}`);
     if (Array.isArray(list) && list.length > 0) {
       candidates.push(...list);
-      if (list.some((c) => scoreCandidate(c, cleanTitle || title, primaryArtist, durationSec) >= 210)) {
+      if (
+        list.some(
+          (c) =>
+            scoreCandidate(c, title, primaryArtist, durationSec) >= 210 &&
+            countCensoredTokens(c.syncedLyrics || '') === 0
+        )
+      ) {
         break;
       }
     }
@@ -132,19 +331,25 @@ async function lookupLrclib(track) {
 
   candidates.sort(
     (a, b) =>
-      scoreCandidate(b, cleanTitle || title, primaryArtist, durationSec) -
-      scoreCandidate(a, cleanTitle || title, primaryArtist, durationSec)
+      scoreCandidate(b, title, primaryArtist, durationSec) -
+      scoreCandidate(a, title, primaryArtist, durationSec)
   );
 
   const best = candidates[0];
-  if (scoreCandidate(best, cleanTitle || title, primaryArtist, durationSec) < 55) {
+  if (scoreCandidate(best, title, primaryArtist, durationSec) < 55) {
     return { source: 'none', syncedLyrics: '', plainLyrics: '' };
+  }
+
+  const references = [];
+  for (const c of candidates) {
+    if (c.plainLyrics) references.push(c.plainLyrics);
+    if (c.syncedLyrics) references.push(c.syncedLyrics);
   }
 
   return {
     source: best.syncedLyrics ? 'lrclib-synced' : 'lrclib-plain',
-    syncedLyrics: best.syncedLyrics || '',
-    plainLyrics: best.plainLyrics || '',
+    syncedLyrics: uncensorFromReferences(best.syncedLyrics || '', references),
+    plainLyrics: uncensorFromReferences(best.plainLyrics || '', references),
   };
 }
 

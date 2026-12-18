@@ -224,26 +224,45 @@
     }
   }
 
+  const CENSORED_RE = /\p{L}\*{1,}\p{L}|\p{L}\*{2,}|\*{2,}\p{L}|\*{3,}/u;
+
+  function hasCensoredTokens(text) {
+    return Boolean(text && CENSORED_RE.test(text));
+  }
+
   /**
    * Load lyrics from IndexedDB in 0ms on repeat plays, or fetch via background LRCLIB worker.
    */
   async function getLyrics(track, forceRefresh = false) {
     const key = makeTrackKey(track.artist, track.title);
+    let staleCached = null;
 
     if (!forceRefresh) {
       const cached = await getCached(key);
       if (cached && (cached.syncedLyrics || cached.plainLyrics)) {
-        return {
-          trackKey: key,
-          source: 'IndexedDB Cache',
-          syncedLyrics: cached.syncedLyrics || '',
-          plainLyrics: cached.plainLyrics || '',
-        };
+        if (!hasCensoredTokens(cached.syncedLyrics) && !hasCensoredTokens(cached.plainLyrics)) {
+          return {
+            trackKey: key,
+            source: 'IndexedDB Cache',
+            syncedLyrics: cached.syncedLyrics || '',
+            plainLyrics: cached.plainLyrics || '',
+          };
+        }
+        staleCached = cached;
       }
     }
 
     const res = await chrome.runtime.sendMessage({ type: 'FETCH_LRCLIB', track });
     const payload = res && res.ok && res.lyrics ? res.lyrics : { syncedLyrics: '', plainLyrics: '', source: 'none' };
+
+    if (!payload.syncedLyrics && !payload.plainLyrics && staleCached) {
+      return {
+        trackKey: key,
+        source: 'IndexedDB Cache',
+        syncedLyrics: staleCached.syncedLyrics || '',
+        plainLyrics: staleCached.plainLyrics || '',
+      };
+    }
 
     if (payload.syncedLyrics || payload.plainLyrics) {
       await putCached({
