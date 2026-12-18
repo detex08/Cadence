@@ -1639,8 +1639,13 @@
       if (this.track && this.track.title !== track.title) return;
 
       const r = this.els.root;
+      const hexToRgb = (hex) => {
+        const m = String(hex || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+        return m ? `${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}` : this.colors.accentRgb;
+      };
       r.style.setProperty('--mesh-1', this.colors.mesh1);
       r.style.setProperty('--mesh-2', this.colors.mesh2);
+      r.style.setProperty('--mesh-2-rgb', hexToRgb(this.colors.mesh2));
       r.style.setProperty('--mesh-3', this.colors.mesh3);
       r.style.setProperty('--mesh-4', this.colors.mesh4);
       r.style.setProperty('--accent', this.colors.accent);
@@ -1691,19 +1696,32 @@
         return;
       }
 
+      const INDENT_LINE_POOL = [3, 4, 5, 6, 7, 8];
+      const pickBlockLen = () => INDENT_LINE_POOL[Math.floor(Math.random() * INDENT_LINE_POOL.length)];
+      const switchIndices = new Set();
+      let cursor = pickBlockLen();
+      while (cursor < this.parsed.lines.length) {
+        let target = cursor;
+        const targetClean = String(this.parsed.lines[target]?.text || '').replace(/^v2:\s*/i, '').trim();
+        if (this.isWrappedInParens(targetClean) && target + 1 < this.parsed.lines.length) {
+          target += 1;
+        }
+        switchIndices.add(target);
+        cursor = target + pickBlockLen();
+      }
+
       const frag = document.createDocumentFragment();
       let isRightAlign = false;
-      let prevStartMs = -1;
       let prevWasV2 = false;
 
-      for (const line of this.parsed.lines) {
+      for (let i = 0; i < this.parsed.lines.length; i++) {
+        const line = this.parsed.lines[i];
         let displayText = line.text || '';
         const isV2 = /^v2:\s*/i.test(displayText);
         if (isV2) {
           displayText = displayText.replace(/^v2:\s*/i, '').trim();
         }
-        const hasGap = prevStartMs >= 0 && line.startMs >= 0 && line.startMs - prevStartMs > 5500;
-        if ((isV2 && !prevWasV2) || hasGap) {
+        if ((isV2 && !prevWasV2) || switchIndices.has(i)) {
           isRightAlign = !isRightAlign;
         }
 
@@ -1717,7 +1735,6 @@
         }
         if (line.startMs >= 0) {
           p.dataset.startMs = String(line.startMs);
-          prevStartMs = line.startMs;
         }
         prevWasV2 = isV2;
         frag.appendChild(p);

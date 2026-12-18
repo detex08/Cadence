@@ -18,6 +18,7 @@
 .cadence-root {
   --mesh-1: #38efd2;
   --mesh-2: #9d6bff;
+  --mesh-2-rgb: 157, 107, 255;
   --mesh-3: #3b82f6;
   --mesh-4: #ec4899;
   --accent: #4df0c9;
@@ -137,13 +138,17 @@
   visibility: hidden !important;
 }
 
-.cadence-root[data-stage="apple-glass"] .cadence-glass-art {
+.cadence-root[data-stage="apple-glass"] .cadence-glass-art,
+.cadence-root[data-stage="liquid-tide"] .cadence-glass-art,
+.cadence-root[data-stage="rapid-shutter"] .cadence-glass-art {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
 }
 
-.cadence-root[data-stage="apple-glass"][data-has-cover="true"] .cadence-orb {
+.cadence-root[data-stage="apple-glass"][data-has-cover="true"] .cadence-orb,
+.cadence-root[data-stage="liquid-tide"][data-has-cover="true"] .cadence-orb,
+.cadence-root[data-stage="rapid-shutter"][data-has-cover="true"] .cadence-orb {
   opacity: 0;
 }
 
@@ -1488,6 +1493,10 @@
 /* ---------------------------------------------------------
    STAGE 8: LIQUID TIDE (Smooth Flowing Wave Swells)
    --------------------------------------------------------- */
+.cadence-root[data-stage="liquid-tide"] .cadence-glass-veil {
+  background: rgba(12, 13, 18, 0.36);
+}
+
 .tide-aura {
   position: absolute;
   left: 50%;
@@ -1495,7 +1504,7 @@
   width: 72vmin;
   height: 72vmin;
   border-radius: 999px;
-  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.34) 0%, rgba(157, 107, 255, 0.16) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(var(--accent-rgb), 0.34) 0%, rgba(var(--mesh-2-rgb), 0.16) 45%, transparent 72%);
   filter: blur(46px);
   opacity: calc(0.18 + var(--ambient-pulse) * 0.18 + var(--energy) * 0.34);
   transform: translate(-50%, -50%) scale(calc(0.92 + var(--ambient-pulse) * 0.10 + var(--energy) * 0.22));
@@ -1529,7 +1538,7 @@
   will-change: transform;
 }
 .tide-wave--1 { fill: rgba(var(--accent-rgb), 0.30); animation: tide-drift 9s ease-in-out infinite alternate; }
-.tide-wave--2 { fill: rgba(157, 107, 255, 0.24); bottom: -9vh; animation: tide-drift 13s ease-in-out infinite alternate-reverse; }
+.tide-wave--2 { fill: rgba(var(--mesh-2-rgb), 0.24); bottom: -9vh; animation: tide-drift 13s ease-in-out infinite alternate-reverse; }
 
 .tide-ripple {
   position: absolute;
@@ -1547,9 +1556,9 @@
 .tide-ripple--outer {
   width: 66vmin;
   height: 66vmin;
-  border-color: rgba(157, 107, 255, 0.28);
+  border-color: rgba(var(--mesh-2-rgb), 0.28);
   opacity: calc(0.14 + var(--ambient-pulse) * 0.24 + var(--energy) * 0.38);
-  box-shadow: 0 0 calc(14px + var(--energy) * 30px) rgba(157, 107, 255, calc(0.08 + var(--energy) * 0.20));
+  box-shadow: 0 0 calc(14px + var(--energy) * 30px) rgba(var(--mesh-2-rgb), calc(0.08 + var(--energy) * 0.20));
   transform: translate(-50%, -50%) scale(calc(0.92 + var(--ambient-pulse) * 0.10 + var(--energy) * 0.18));
 }
 
@@ -1633,11 +1642,11 @@
    STAGE 9: RAPID (Minimalist Kinetic Shutter for Fast Rap)
    --------------------------------------------------------- */
 .cadence-root[data-stage="rapid-shutter"] .cadence-mesh {
-  opacity: 0.36;
+  opacity: 0.72;
 }
 
 .cadence-root[data-stage="rapid-shutter"] .cadence-glass-veil {
-  background: rgba(8, 9, 14, 0.56);
+  background: rgba(10, 11, 16, 0.42);
 }
 
 .rapid-frame {

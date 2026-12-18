@@ -36,7 +36,7 @@ All four classic stages feature a two-column layout with spring-physics `transla
 
 1. **Glass (`1` — `apple-glass`)**
    - **Living Canvas Backdrop**: Replaces the generic orbs with a full-bleed, heavily blurred and saturated version of the current album artwork (`1.45x` scale, `blur(68px) saturate(1.9) brightness(0.52)`) drifting and rotating organically (pauses on pause) beneath a lighter `rgba(12, 13, 18, 0.32)` frosted veil so the cover's real colors shine through.
-   - **Elastic Wave & Vocalist Grouping**: Spring-physics `translateY` scrolling (`0.72s`) ripples upcoming lines up with staggered `--wave-delay` bounce; alternates left/right alignment across `v2:` tags and `> 5.5s` instrumental gaps with tighter intra-verse spacing, clear section breaks, softer indented `(backing vocals)`, and invisible wheel-scroll read-ahead.
+   - **Elastic Wave & Vocalist Grouping**: Spring-physics `translateY` scrolling (`0.72s`) ripples upcoming lines up with staggered `--wave-delay` bounce; alternates left/right alignment across `v2:` tags and randomized line-count blocks (`3–8` lines chosen across the song) with tighter intra-verse spacing, clear section breaks, softer indented `(backing vocals)`, and invisible wheel-scroll read-ahead.
 2. **Vinyl (`2` — `neon-vinyl`)**
    - Replaces the square album cover with a spinning vinyl record featuring concentric disc grooves, a rotating album-art center label, and a spindle (spin pauses automatically when playback pauses).
    - Framed with an accent-colored neon rim glow, while active lyric lines gain a left accent bar and horizontal gradient highlight.
@@ -65,11 +65,11 @@ Full-screen lyric stages that hide the album column to showcase large, animated 
    - **Typography & Motion**: Features a massive outlined background echo of the phrase's longest word, a solid unified slab clip-wipe entrance, an energy-reactive accent underline rule, and an interactive on-deck **"Next"** line preview directly beneath the active phrase.
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/ac4e1900-a0c2-4c91-9cbc-245b0812efe1" />
 8. **Tide (`8` — `liquid-tide`)**
-   - **Atmosphere**: A breathing central aura, dual concentric ripple rings, and two layered SVG sine-wave horizons along the bottom that drift and swell with `--energy`.
+   - **Atmosphere**: Full-bleed blurred album-cover color blobs beneath a breathing central aura, dual concentric ripple rings, and two layered SVG sine-wave horizons along the bottom driven by the track's extracted palette (`--accent-rgb` and `--mesh-2-rgb`) that drift and swell with `--energy`.
    - **Typography & Motion**: Centered phrases step smoothly through top, middle, and bottom tide elevations. Words crest in like buoyant swells and continue a gentle staggered ocean bob while active, paired with a progressive **"Next"** line preview below.
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/46dd06c8-49b6-4129-a40d-2291ab5cccfd" />
 9. **Rapid (`9` — `rapid-shutter`)**
-   - **Atmosphere**: Dimmed backdrop mesh (`0.36` opacity), darker veil, and a crisp hairline perimeter frame built for dense, fast rap tracks.
+   - **Atmosphere**: Full-bleed blurred album-cover color blobs softened by a dark frosted veil (`rgba(10, 11, 16, 0.42)`) and a crisp hairline perimeter frame built for dense, fast rap tracks.
    - **Typography & Motion**: Left-aligned, high-contrast typography with dense-line auto-sizing, an energy-compressed vertical accent edge bar, a horizontal `--line-progress` bar paced to the active vocal window (completing when vocals end rather than stretching across instrumental gaps), clean shutter-out dismissal during long instrumental-only sections, timestamp-compressed horizontal clip-path shutter wipes, and live word-by-word contrast punch locked to song time (`<mm:ss.xx>` word timings when present, or proportional phrasing fallback).
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/7889657e-f99c-4ff0-98b3-544c72eabdce" />
  
