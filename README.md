@@ -32,11 +32,11 @@ Apple Music-inspired synced lyric overlay for **Spotify Web** (`open.spotify.com
 
 ### Classic Scroll Stages (with Album Art & Spring Scrolling)
 
-All four classic stages feature a two-column layout with spring-physics `translateY` lyric scrolling, edge fade masks, click-to-seek lines, and depth-of-field blur on inactive lines that clears smoothly when hovering over the lyric viewport.
+All four classic stages feature a two-column layout with spring-physics `translateY` lyric scrolling, edge fade masks, click-to-seek lines, invisible scrollbar-free mouse wheel scrolling (which temporarily clears blur to read ahead and snaps back after `2.6s` or on line click), and depth-of-field blur on inactive lines that also clears on hover.
 
 1. **Glass (`1` — `apple-glass`)**
-   - Full-bleed 4-orb rotating mesh backdrop softened by a frosted glass veil (`blur(28px) saturate(1.25)`).
-   - Crisp rounded album artwork on the left with subtle elevation shadow, bold track title/artist metadata, and glowing active lyric lines accented by the cover palette.
+   - **Living Canvas Backdrop**: Replaces the generic orbs with a full-bleed, heavily blurred and saturated version of the current album artwork (`1.45x` scale, `blur(68px) saturate(1.9) brightness(0.52)`) drifting and rotating organically (pauses on pause) beneath a lighter `rgba(12, 13, 18, 0.32)` frosted veil so the cover's real colors shine through.
+   - **Elastic Wave & Vocalist Grouping**: Spring-physics `translateY` scrolling (`0.72s`) ripples upcoming lines up with staggered `--wave-delay` bounce; alternates left/right alignment across `v2:` tags and `> 5.5s` instrumental gaps with tighter intra-verse spacing, clear section breaks, softer indented `(backing vocals)`, and invisible wheel-scroll read-ahead.
 2. **Vinyl (`2` — `neon-vinyl`)**
    - Replaces the square album cover with a spinning vinyl record featuring concentric disc grooves, a rotating album-art center label, and a spindle (spin pauses automatically when playback pauses).
    - Framed with an accent-colored neon rim glow, while active lyric lines gain a left accent bar and horizontal gradient highlight.
@@ -57,9 +57,8 @@ Full-screen lyric stages that hide the album column to showcase large, animated 
     <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/8ffe98d4-cf17-43ac-ba6f-c0082543b717" />
 
 6. **Ember (`6` — `ember-drift`)**
-   - **Atmosphere**: A warm, breathing horizon glow along the bottom edge paired with 12 glowing ember motes rising and drifting upward across the screen.
-   - **Typography & Motion**: Words materialize gently out of warm blurred glow across the 4 screen anchor zones, then float upward and widen into smoke as they exit.
-    <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f1c1a92e-fb52-4d72-b6b3-c7e708286414" />
+   - **Atmosphere**: Full-bleed fixed living backdrop (`position: fixed; inset: 0`) topped with a dark radial vignette so there are no top or bottom bars—featuring the track's blurred album artwork (`1.3x` scale) with a slow Ken Burns pan/zoom (pauses on pause), or a mirrored muted looping Canvas `<video>` on Spotify Web when present.
+   - **Typography & Motion**: Z-axis rack-focus + Swiss poster typography. Highlights each line's longest non-filler hero word (`>= 4` letters, falling back to the last word) in sleek light-weight type (`#f8f8f8`), framed above and below by small, thin, wide-tracked uppercase words. Phrases pull forward into sharp focus from behind (`0.62s`), gently push toward the lens (`scale(1)` to `1.045` over `6s`), and blur past the camera on exit (`0.42s`), falling back to a static centered fade under Reduced Motion.
 7. **Monolith (`7` — `monolith-echo`)**
    - **Atmosphere**: Architectural centered hairline crosshairs, a vertical sweeping scanline, and dual concentric radar rings that pulse and scale with `--energy` and `--ambient-pulse`.
    - **Typography & Motion**: Features a massive outlined background echo of the phrase's longest word, a solid unified slab clip-wipe entrance, an energy-reactive accent underline rule, and an interactive on-deck **"Next"** line preview directly beneath the active phrase.

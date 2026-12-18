@@ -823,6 +823,9 @@
 
       this.activeIdx = -2;
       this.lineNodes = [];
+      this.scrollY = 0;
+      this.isUserScrolling = false;
+      this.userScrollTimer = null;
       this.rafId = null;
       this.syncTimer = null;
       this.toastTimer = null;
@@ -834,6 +837,12 @@
       this.hotWordIdx = -1;
       this.rapidDismissedIdx = -2;
 
+      this.emberToggle = false;
+      this.emberExitTimer = null;
+      this.emberLastVideoCheck = 0;
+      this.emberVideoSrc = '';
+      this.emberVideoNode = null;
+
       this.kineticShuffleActive = false;
       this.kineticShuffleTimer = null;
       this.kineticShuffleBag = [];
@@ -842,21 +851,6 @@
 
       this.pipWindow = null;
       this.pipNodes = [];
-    }
-
-    buildEmberMotes() {
-      const configs = [
-        [8, 6.4, 1.2, 26], [16, 8.1, 3.8, -18], [24, 5.9, 0.5, 32],
-        [33, 7.5, 4.9, -24], [42, 6.8, 2.1, 16], [51, 8.6, 5.5, -28],
-        [60, 6.2, 1.7, 22], [69, 7.9, 4.2, -16], [77, 6.5, 2.9, 30],
-        [85, 8.4, 0.9, -22], [92, 7.1, 3.3, 18], [13, 9.2, 6.1, 14],
-      ];
-      return configs
-        .map(
-          ([x, dur, lag, drift]) =>
-            `<span class="ember-mote" style="--mx:${x};--md:${dur};--ml:${lag};--mdrift:${drift}"></span>`
-        )
-        .join('');
     }
 
     mount() {
@@ -883,6 +877,11 @@
             <div class="cadence-orb cadence-orb--2"></div>
             <div class="cadence-orb cadence-orb--3"></div>
             <div class="cadence-orb cadence-orb--4"></div>
+          </div>
+          <img class="cadence-glass-art" data-el="glass-art" alt="" aria-hidden="true" />
+          <div class="cadence-el-group cadence-el-group--ember" data-el="ember-group" data-has-video="false" aria-hidden="true">
+            <img class="ember-living-art" data-el="ember-art" alt="" />
+            <video class="ember-living-video" data-el="ember-video" muted loop playsinline autoplay></video>
           </div>
           <div class="cadence-glass-veil" aria-hidden="true"></div>
 
@@ -979,10 +978,6 @@
                   <div class="prism-beam prism-beam--2"></div>
                   <div class="prism-diamond"></div>
                 </div>
-                <div class="cadence-el-group cadence-el-group--ember">
-                  <div class="ember-horizon"></div>
-                  ${this.buildEmberMotes()}
-                </div>
                 <div class="cadence-el-group cadence-el-group--monolith">
                   <div class="mono-axis-x"></div>
                   <div class="mono-axis-y"></div>
@@ -1013,6 +1008,11 @@
               <div class="cadence-k-canvas">
                 <div class="cadence-k-slot" data-el="k-slot-a" data-pos="3"></div>
                 <div class="cadence-k-slot" data-el="k-slot-b" data-pos="0"></div>
+              </div>
+
+              <div class="ember-camera-viewport" data-el="ember-viewport">
+                <div class="ember-poster-layer" data-el="ember-world-a"></div>
+                <div class="ember-poster-layer" data-el="ember-world-b"></div>
               </div>
 
               <div class="cadence-k-watermark" data-el="k-watermark"></div>
@@ -1127,6 +1127,13 @@
         kWatermark: q('[data-el="k-watermark"]'),
         kPreview: q('[data-el="k-preview"]'),
         kineticShuffleBtn: q('[data-el="kinetic-shuffle-btn"]'),
+        emberGroup: q('[data-el="ember-group"]'),
+        emberArt: q('[data-el="ember-art"]'),
+        emberVideo: q('[data-el="ember-video"]'),
+        glassArt: q('[data-el="glass-art"]'),
+        emberViewport: q('[data-el="ember-viewport"]'),
+        emberWorldA: q('[data-el="ember-world-a"]'),
+        emberWorldB: q('[data-el="ember-world-b"]'),
       };
     }
 
@@ -1146,10 +1153,13 @@
 
         const lineEl = e.target.closest('.cadence-line[data-start-ms]');
         if (lineEl) {
+          const wasScrolling = this.isUserScrolling;
+          this.cancelUserScroll();
           const ms = parseInt(lineEl.dataset.startMs, 10);
           if (!Number.isNaN(ms) && ms >= 0) {
             this.bridge.seekToMs(Math.max(0, ms - (this.prefs.offsetMs || 0)));
           }
+          if (wasScrolling) this.scrollToActive();
           return;
         }
 
@@ -1176,6 +1186,48 @@
         if (this.parsed.lines && this.parsed.lines[nextIdx] && this.parsed.lines[nextIdx].startMs >= 0) {
           this.bridge.seekToMs(Math.max(0, this.parsed.lines[nextIdx].startMs - (this.prefs.offsetMs || 0)));
         }
+      });
+
+      this.els.viewport.addEventListener(
+        'wheel',
+        (e) => {
+          if (!this.isOpen || this.isIsland || this.lineNodes.length === 0) return;
+          const vpH = this.els.viewport.clientHeight;
+          const trackH = this.els.lyricsTrack.scrollHeight;
+          const maxScroll = Math.max(0, trackH - vpH);
+          if (vpH <= 0 || maxScroll <= 0) return;
+
+          e.preventDefault();
+          const delta =
+            e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * vpH : e.deltaY;
+
+          this.isUserScrolling = true;
+          this.els.viewport.dataset.scrolling = 'true';
+          this.scrollY = Math.max(0, Math.min(maxScroll, this.scrollY + delta));
+
+          if (!this.settings.reducedMotion) {
+            this.els.lyricsTrack.style.transition = 'transform 0.12s ease-out';
+          }
+          this.els.lyricsTrack.style.transform = `translateY(${-this.scrollY}px)`;
+
+          clearTimeout(this.userScrollTimer);
+          this.userScrollTimer = setTimeout(() => {
+            this.cancelUserScroll({ snap: true });
+          }, 2600);
+        },
+        { passive: false }
+      );
+
+      this.els.emberVideo.addEventListener('playing', () => {
+        if (this.els.emberGroup) this.els.emberGroup.dataset.hasVideo = 'true';
+      });
+      this.els.emberVideo.addEventListener('loadeddata', () => {
+        if (this.els.emberGroup && !this.els.emberVideo.paused) {
+          this.els.emberGroup.dataset.hasVideo = 'true';
+        }
+      });
+      this.els.emberVideo.addEventListener('error', () => {
+        this.clearEmberVideo();
       });
     }
 
@@ -1218,8 +1270,14 @@
           this.els.popover.dataset.open = 'false';
           if (this.isIsland) {
             this.pauseKineticShuffleTimer();
+            this.cancelUserScroll();
+            this.syncEmberMedia();
           } else {
             this.scrollToActive();
+            this.syncEmberMedia();
+            if (this.settings.stage === 'ember-drift') {
+              this.renderKineticPhrase(this.activeIdx, true);
+            }
             if (this.kineticShuffleActive && this.isOpen && !this.kineticShuffleTimer) {
               this.scheduleNextKineticShuffle();
             }
@@ -1267,12 +1325,20 @@
       if (this.isOpen) {
         this.bridge.inspectNow();
         this.startTimer();
-        setTimeout(() => this.scrollToActive(), 40);
+        this.syncEmberMedia();
+        setTimeout(() => {
+          this.scrollToActive();
+          if (this.settings.stage === 'ember-drift') {
+            this.renderKineticPhrase(this.activeIdx, true);
+          }
+        }, 40);
         if (this.kineticShuffleActive && !this.isIsland && !this.kineticShuffleTimer) {
           this.scheduleNextKineticShuffle();
         }
       } else {
         this.pauseKineticShuffleTimer();
+        this.cancelUserScroll();
+        this.syncEmberMedia();
         if (!this.pipWindow) this.stopTimer();
       }
     }
@@ -1288,6 +1354,9 @@
       }
 
       const prevStage = this.settings.stage;
+      if (prevStage !== stageId) {
+        this.cancelUserScroll();
+      }
       const isKineticMorph =
         prevStage !== stageId &&
         KINETIC_STAGES.includes(prevStage) &&
@@ -1303,6 +1372,7 @@
         this.pendingStageId = stageId;
         this.updateStagePillsUI(stageId);
         chrome.runtime.sendMessage({ type: 'SAVE_SETTINGS', settings: { stage: stageId } }).catch(() => {});
+        this.syncEmberMedia();
         this.els.root.dataset.kMorph = 'out';
         this.stageMorphTimer = setTimeout(() => {
           this.stageMorphTimer = null;
@@ -1423,6 +1493,7 @@
     }
 
     applySettings(next) {
+      const prevReduced = Boolean(this.settings.reducedMotion);
       this.settings = { ...this.settings, ...next };
       if (!STAGES.some((s) => s.id === this.settings.stage)) {
         this.settings.stage = 'apple-glass';
@@ -1430,6 +1501,10 @@
       this.els.root.dataset.stage = this.settings.stage;
       this.els.root.dataset.reducedMotion = String(Boolean(this.settings.reducedMotion));
       this.updateStagePillsUI(this.pendingStageId || this.settings.stage);
+      this.syncEmberMedia();
+      if (this.isOpen && this.settings.stage === 'ember-drift' && prevReduced !== Boolean(this.settings.reducedMotion)) {
+        this.renderKineticPhrase(this.activeIdx, true);
+      }
     }
 
     nudgeOffset(delta) {
@@ -1464,6 +1539,7 @@
       const icon = playing ? '❚❚' : '▶';
       this.els.playBtn.textContent = icon;
       this.els.islandPlay.textContent = icon;
+      this.syncEmberMedia();
     }
 
     setPlaybackModes({ shuffle, repeatMode }) {
@@ -1487,6 +1563,7 @@
     async handleTrack(track, forceRefresh = false) {
       this.track = track;
       this.trackKey = window.CadenceLyricsEngine.makeTrackKey(track.artist, track.title);
+      this.clearEmberVideo();
       this.els.title.textContent = track.title || 'Unknown Track';
       this.els.artist.textContent = track.artist || '';
       this.els.kWatermark.innerHTML = `<strong>${this.escapeHtml(track.title || '')}</strong><span>— ${this.escapeHtml(track.artist || '')}</span>`;
@@ -1541,16 +1618,22 @@
 
       this.coverDataUrl = dataUrl;
       const artSrc = dataUrl || track.coverUrl || '';
+      this.els.root.dataset.hasCover = artSrc ? 'true' : 'false';
 
       if (artSrc) {
         this.els.coverImg.src = artSrc;
         this.els.vinylImg.src = artSrc;
         this.els.islandArt.src = artSrc;
+        if (this.els.glassArt) this.els.glassArt.src = artSrc;
+        if (this.els.emberArt) this.els.emberArt.src = artSrc;
       } else {
         this.els.coverImg.removeAttribute('src');
         this.els.vinylImg.removeAttribute('src');
         this.els.islandArt.removeAttribute('src');
+        if (this.els.glassArt) this.els.glassArt.removeAttribute('src');
+        if (this.els.emberArt) this.els.emberArt.removeAttribute('src');
       }
+      this.syncEmberMedia();
 
       this.colors = await window.CadenceColorExtractor.extractColors(artSrc);
       if (this.track && this.track.title !== track.title) return;
@@ -1586,6 +1669,8 @@
       this.els.linesContainer.innerHTML = '';
       this.lineNodes = [];
       this.activeIdx = -2;
+      this.cancelUserScroll();
+      this.scrollY = 0;
       this.els.lyricsTrack.style.transform = 'translateY(0px)';
 
       if (this.parsed.mode === 'none' || this.parsed.lines.length === 0) {
@@ -1607,12 +1692,34 @@
       }
 
       const frag = document.createDocumentFragment();
+      let isRightAlign = false;
+      let prevStartMs = -1;
+      let prevWasV2 = false;
+
       for (const line of this.parsed.lines) {
+        let displayText = line.text || '';
+        const isV2 = /^v2:\s*/i.test(displayText);
+        if (isV2) {
+          displayText = displayText.replace(/^v2:\s*/i, '').trim();
+        }
+        const hasGap = prevStartMs >= 0 && line.startMs >= 0 && line.startMs - prevStartMs > 5500;
+        if ((isV2 && !prevWasV2) || hasGap) {
+          isRightAlign = !isRightAlign;
+        }
+
         const p = document.createElement('p');
         p.className = 'cadence-line';
         p.dir = 'auto';
-        p.textContent = line.text;
-        if (line.startMs >= 0) p.dataset.startMs = String(line.startMs);
+        p.textContent = displayText;
+        p.dataset.align = isRightAlign ? 'right' : 'left';
+        if (this.isWrappedInParens(displayText)) {
+          p.dataset.backing = 'true';
+        }
+        if (line.startMs >= 0) {
+          p.dataset.startMs = String(line.startMs);
+          prevStartMs = line.startMs;
+        }
+        prevWasV2 = isV2;
         frag.appendChild(p);
         this.lineNodes.push(p);
       }
@@ -1624,14 +1731,32 @@
       this.tick();
     }
 
+    cancelUserScroll({ snap = false } = {}) {
+      clearTimeout(this.userScrollTimer);
+      this.userScrollTimer = null;
+      this.isUserScrolling = false;
+      if (this.els.viewport) {
+        delete this.els.viewport.dataset.scrolling;
+      }
+      if (this.els.lyricsTrack) {
+        this.els.lyricsTrack.style.transition = '';
+      }
+      if (snap) {
+        this.scrollToActive();
+      }
+    }
+
     scrollToActive() {
+      if (this.isUserScrolling) return;
       if (this.activeIdx < 0 || !this.lineNodes[this.activeIdx]) {
+        this.scrollY = 0;
         this.els.lyricsTrack.style.transform = 'translateY(0px)';
         return;
       }
       const vpH = this.els.viewport.clientHeight;
       if (vpH <= 0) return;
       const offset = Math.max(0, this.lineNodes[this.activeIdx].offsetTop - vpH * 0.36);
+      this.scrollY = offset;
       this.els.lyricsTrack.style.transform = `translateY(${-offset}px)`;
     }
 
@@ -1733,9 +1858,233 @@
       this.hotWordIdx = -1;
     }
 
+    clearEmberVideo() {
+      const vid = this.els.emberVideo;
+      if (this.els.emberGroup) this.els.emberGroup.dataset.hasVideo = 'false';
+      if (vid) {
+        try {
+          vid.pause();
+        } catch {}
+        if (vid.srcObject) vid.srcObject = null;
+        if (vid.hasAttribute('src')) {
+          vid.removeAttribute('src');
+          vid.load();
+        }
+      }
+      this.emberVideoSrc = '';
+      this.emberVideoNode = null;
+    }
+
+    syncEmberMedia() {
+      const isEmberActive =
+        this.isOpen &&
+        !this.isIsland &&
+        (this.settings.stage === 'ember-drift' || this.pendingStageId === 'ember-drift');
+
+      if (!isEmberActive) {
+        this.clearEmberVideo();
+        return;
+      }
+
+      const artSrc = this.coverDataUrl || this.track?.coverUrl || '';
+      if (this.els.emberArt) {
+        if (artSrc) {
+          if (this.els.emberArt.getAttribute('src') !== artSrc) {
+            this.els.emberArt.src = artSrc;
+          }
+        } else {
+          this.els.emberArt.removeAttribute('src');
+        }
+      }
+
+      if (IS_YTM || !this.els.emberVideo) {
+        this.clearEmberVideo();
+        return;
+      }
+
+      const srcVideo = document.querySelector('[aria-label="Now playing view"] video, aside video');
+      if (!srcVideo) {
+        if (this.emberVideoNode || this.emberVideoSrc) this.clearEmberVideo();
+        return;
+      }
+
+      const vid = this.els.emberVideo;
+      const directSrc = srcVideo.currentSrc || srcVideo.src || '';
+
+      if (srcVideo.srcObject && (this.emberVideoNode !== srcVideo || vid.srcObject !== srcVideo.srcObject)) {
+        vid.removeAttribute('src');
+        vid.srcObject = srcVideo.srcObject;
+        this.emberVideoNode = srcVideo;
+        this.emberVideoSrc = 'srcObject';
+        this.els.emberGroup.dataset.hasVideo = 'true';
+      } else if (directSrc && !directSrc.startsWith('blob:')) {
+        if (this.emberVideoSrc !== directSrc || this.emberVideoNode !== srcVideo) {
+          vid.srcObject = null;
+          vid.src = directSrc;
+          this.emberVideoNode = srcVideo;
+          this.emberVideoSrc = directSrc;
+        }
+      } else if (
+        directSrc &&
+        directSrc.startsWith('blob:') &&
+        (this.emberVideoNode !== srcVideo || this.emberVideoSrc !== directSrc)
+      ) {
+        try {
+          const streamFn = srcVideo.captureStream || srcVideo.mozCaptureStream;
+          const stream = typeof streamFn === 'function' ? streamFn.call(srcVideo) : null;
+          if (stream && stream.getVideoTracks().length > 0) {
+            vid.removeAttribute('src');
+            vid.srcObject = stream;
+            this.emberVideoNode = srcVideo;
+            this.emberVideoSrc = directSrc;
+            this.els.emberGroup.dataset.hasVideo = 'true';
+          } else {
+            this.clearEmberVideo();
+            return;
+          }
+        } catch {
+          this.clearEmberVideo();
+          return;
+        }
+      }
+
+      if (this.bridge.isPlaying) {
+        vid.play().catch(() => {});
+      } else {
+        vid.pause();
+      }
+    }
+
+    isWrappedInParens(str) {
+      const t = String(str || '').trim();
+      if (t.length < 2 || t[0] !== '(' || t[t.length - 1] !== ')') return false;
+      let depth = 0;
+      for (let i = 0; i < t.length; i++) {
+        if (t[i] === '(') depth++;
+        else if (t[i] === ')') {
+          depth--;
+          if (depth === 0 && i < t.length - 1) return false;
+        }
+      }
+      return depth === 0;
+    }
+
+    triggerGlassWave(idx) {
+      if (this.settings.stage !== 'apple-glass' || this.settings.reducedMotion || this.isUserScrolling) return;
+      if (!this.lineNodes.length || idx < 0) return;
+
+      const start = Math.max(0, idx - 2);
+      const end = Math.min(this.lineNodes.length - 1, idx + 10);
+
+      for (let i = 0; i < this.lineNodes.length; i++) {
+        this.lineNodes[i].classList.remove('is-waving');
+      }
+      void this.els.linesContainer.offsetWidth;
+
+      for (let i = start; i <= end; i++) {
+        const el = this.lineNodes[i];
+        const delayMs = Math.min(240, Math.max(0, i - idx) * 35);
+        el.style.setProperty('--wave-delay', `${delayMs}ms`);
+        el.classList.add('is-waving');
+      }
+    }
+
+    pickEmberHeroWord(text) {
+      const cleanLine = String(text || '').replace(/^v2:\s*/i, '').trim();
+      const words = cleanLine.split(/\s+/).filter(Boolean);
+      if (words.length === 0) return { before: '', hero: '', after: '' };
+
+      const fillers = new Set([
+        'the', 'and', 'that', 'with', 'your', 'from', 'this', 'they', 'them',
+        'then', 'than', 'were', 'been', 'have', 'into', 'what', 'when', 'where',
+        'which', 'their', 'there', 'about', 'would', 'could', 'should',
+      ]);
+
+      let heroIdx = -1;
+      let bestLen = 0;
+      for (let i = 0; i < words.length; i++) {
+        const clean = words[i].replace(/[^\p{L}\p{N}]/gu, '');
+        const len = clean.length;
+        if (len >= 4 && !fillers.has(clean.toLowerCase())) {
+          if (len > bestLen) {
+            bestLen = len;
+            heroIdx = i;
+          }
+        }
+      }
+      if (heroIdx === -1) heroIdx = words.length - 1;
+
+      return {
+        before: words.slice(0, heroIdx).join(' '),
+        hero: words[heroIdx],
+        after: words.slice(heroIdx + 1).join(' '),
+      };
+    }
+
+    renderEmberPosterLine(idx, instant = false) {
+      if (!this.els.emberWorldA || !this.els.emberWorldB) return;
+
+      const layerIn = this.emberToggle ? this.els.emberWorldA : this.els.emberWorldB;
+      const layerOut = this.emberToggle ? this.els.emberWorldB : this.els.emberWorldA;
+      this.emberToggle = !this.emberToggle;
+
+      clearTimeout(this.emberExitTimer);
+      if (!instant && layerOut.innerHTML) {
+        layerOut.classList.remove('is-entering');
+        layerOut.classList.add('is-exiting');
+        this.emberExitTimer = setTimeout(() => {
+          layerOut.classList.remove('is-exiting');
+          layerOut.innerHTML = '';
+        }, 440);
+      } else {
+        layerOut.classList.remove('is-entering', 'is-exiting');
+        layerOut.innerHTML = '';
+      }
+
+      const currLine = idx >= 0 && this.parsed.lines[idx] ? this.parsed.lines[idx] : null;
+      const nextLine =
+        this.parsed.mode === 'plain'
+          ? this.parsed.lines.length > 1
+            ? this.parsed.lines[1]
+            : null
+          : idx + 1 < this.parsed.lines.length
+          ? this.parsed.lines[idx + 1]
+          : null;
+
+      let text = '';
+      if (this.parsed.mode === 'plain' && this.parsed.lines.length > 0) {
+        text = this.parsed.lines[0].text;
+      } else if (currLine) {
+        text = currLine.text;
+      } else if (this.parsed.lines.length > 0) {
+        text = this.track?.title || 'Instrumental';
+      } else {
+        text = this.track?.title || 'Listening…';
+      }
+
+      const previewText = nextLine ? String(nextLine.text || '').replace(/^v2:\s*/i, '').trim() : '';
+      this.els.kPreview.textContent = previewText ? `Next → ${previewText}` : '';
+
+      const { before, hero, after } = this.pickEmberHeroWord(text);
+      layerIn.classList.remove('is-exiting', 'is-entering');
+      layerIn.innerHTML = `
+        <div class="ember-poster" dir="auto">
+          ${before ? `<div class="ember-poster-sub ember-poster-pre">${this.escapeHtml(before)}</div>` : ''}
+          <div class="ember-poster-hero">${this.escapeHtml(hero)}</div>
+          ${after ? `<div class="ember-poster-sub ember-poster-post">${this.escapeHtml(after)}</div>` : ''}
+        </div>
+      `;
+      void layerIn.offsetWidth;
+      layerIn.classList.add('is-entering');
+    }
+
     renderKineticPhrase(idx, instant = false) {
       const currStage = STAGES.find((s) => s.id === this.settings.stage);
       if (!currStage || !currStage.kinetic) return;
+      if (currStage.id === 'ember-drift') {
+        this.renderEmberPosterLine(idx, instant);
+        return;
+      }
       const isRapid = currStage.id === 'rapid-shutter';
       this.rapidDismissedIdx = -2;
 
@@ -1893,6 +2242,7 @@
             el.dataset.state = i === idx ? 'active' : i < idx ? 'past' : 'upcoming';
           }
           this.scrollToActive();
+          this.triggerGlassWave(idx);
           this.renderKineticPhrase(idx);
 
           const curr = idx >= 0 ? this.parsed.lines[idx] : null;
@@ -1988,6 +2338,16 @@
         this.els.root.style.setProperty('--energy', '0');
         this.els.root.style.setProperty('--ambient-pulse', '0');
         this.els.root.style.setProperty('--line-progress', this.settings.reducedMotion ? '1' : '0');
+      }
+
+      if (stage === 'ember-drift') {
+        if (!IS_YTM && this.isOpen && !this.isIsland) {
+          const nowPerf = performance.now();
+          if (nowPerf - this.emberLastVideoCheck > 1200) {
+            this.emberLastVideoCheck = nowPerf;
+            this.syncEmberMedia();
+          }
+        }
       }
     }
 
@@ -2095,7 +2455,7 @@
         const p = this.pipWindow.document.createElement('p');
         p.className = 'cadence-line';
         p.dir = 'auto';
-        p.textContent = line.text;
+        p.textContent = String(line.text || '').replace(/^v2:\s*/i, '').trim();
         if (line.startMs >= 0) p.dataset.startMs = String(line.startMs);
         frag.appendChild(p);
         this.pipNodes.push(p);

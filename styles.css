@@ -114,6 +114,46 @@
   to { transform: rotate(360deg); }
 }
 
+.cadence-glass-art {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(68px) saturate(1.9) brightness(0.52);
+  transform: scale(1.45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform, opacity;
+  animation: cadence-glass-drift 38s ease-in-out infinite;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.95s;
+}
+
+.cadence-glass-art[src=""],
+.cadence-glass-art:not([src]) {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-glass-art {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+}
+
+.cadence-root[data-stage="apple-glass"][data-has-cover="true"] .cadence-orb {
+  opacity: 0;
+}
+
+@keyframes cadence-glass-drift {
+  0% { transform: scale(1.45) rotate(0deg) translate3d(0%, 0%, 0); }
+  33% { transform: scale(1.52) rotate(6deg) translate3d(-2.5%, 2%, 0); }
+  66% { transform: scale(1.48) rotate(-5deg) translate3d(2.5%, -2%, 0); }
+  100% { transform: scale(1.45) rotate(0deg) translate3d(0%, 0%, 0); }
+}
+
 .cadence-glass-veil {
   position: absolute;
   inset: 0;
@@ -124,8 +164,14 @@
   transition: background 0.95s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.cadence-root[data-playing="false"] .cadence-glass-art,
+.cadence-root[data-reduced-motion="true"] .cadence-glass-art {
+  animation-play-state: paused !important;
+}
+
 .cadence-root[data-reduced-motion="true"] .cadence-orb,
-.cadence-root[data-reduced-motion="true"] .cadence-vinyl {
+.cadence-root[data-reduced-motion="true"] .cadence-vinyl,
+.cadence-root[data-reduced-motion="true"] .cadence-glass-art {
   animation: none !important;
 }
 
@@ -153,6 +199,8 @@
 }
 
 .cadence-root[data-island="true"] .cadence-mesh,
+.cadence-root[data-island="true"] .cadence-glass-art,
+.cadence-root[data-island="true"] .cadence-el-group--ember,
 .cadence-root[data-island="true"] .cadence-glass-veil,
 .cadence-root[data-island="true"] .cadence-stage {
   display: none;
@@ -514,8 +562,13 @@
   height: 100%;
   width: 100%;
   overflow: hidden;
+  scrollbar-width: none;
   mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 82%, transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 82%, transparent 100%);
+}
+
+.cadence-lyrics-viewport::-webkit-scrollbar {
+  display: none;
 }
 
 .cadence-lyrics-track {
@@ -527,7 +580,7 @@
 }
 
 .cadence-root[data-reduced-motion="true"] .cadence-lyrics-track {
-  transition-duration: 0.08s;
+  transition-duration: 0.08s !important;
 }
 
 .cadence-line {
@@ -553,10 +606,15 @@
     color 0.25s ease;
 }
 
-/* Hovering over the lyric container smoothly clears blur so user can read ahead */
+/* Hovering or manual wheel scrolling over the lyric container smoothly clears blur so user can read ahead */
 .cadence-lyrics-viewport:hover .cadence-line {
   filter: blur(0px);
   opacity: 0.72;
+}
+
+.cadence-lyrics-viewport[data-scrolling="true"] .cadence-line {
+  filter: blur(0px);
+  opacity: 0.8;
 }
 
 .cadence-line:hover {
@@ -579,7 +637,78 @@
 /* =========================================================
    4 GENUINELY DISTINCT VISUAL STAGES
    ========================================================= */
-/* 1. Apple Glass (default above) */
+/* 1. Apple Glass (True Apple Music Upgrade) */
+.cadence-root[data-stage="apple-glass"] .cadence-glass-veil {
+  background: rgba(12, 13, 18, 0.32);
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-lyrics-track {
+  transition: transform 0.72s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line.is-waving {
+  animation: cadence-glass-wave 0.56s cubic-bezier(0.22, 1.15, 0.36, 1) var(--wave-delay, 0ms) both;
+}
+
+.cadence-root[data-reduced-motion="true"] .cadence-line.is-waving {
+  animation: none !important;
+}
+
+@keyframes cadence-glass-wave {
+  0% { translate: 0 12px; }
+  65% { translate: 0 -2px; }
+  100% { translate: 0 0; }
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line {
+  margin-bottom: clamp(6px, 1.1vh, 12px);
+  padding: 5px 14px;
+  line-height: 1.22;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-align="left"] + .cadence-line[data-align="right"],
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-align="right"] + .cadence-line[data-align="left"] {
+  margin-top: clamp(28px, 4vh, 44px);
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-align="left"] {
+  text-align: left;
+  transform-origin: left center;
+  padding-right: 16%;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-align="right"] {
+  text-align: right;
+  transform-origin: right center;
+  padding-left: 16%;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-backing="true"] {
+  font-size: calc(clamp(1.4rem, 2.5vw, 2.2rem) * 0.82);
+  font-weight: 600;
+  opacity: 0.26;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-backing="true"][data-align="left"] {
+  padding-left: 28px;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-backing="true"][data-align="right"] {
+  padding-right: 28px;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-backing="true"][data-state="past"] {
+  opacity: 0.2;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-line[data-backing="true"][data-state="active"] {
+  opacity: 0.82 !important;
+}
+
+.cadence-root[data-stage="apple-glass"] .cadence-lyrics-viewport[data-scrolling="true"] .cadence-line[data-backing="true"] {
+  filter: blur(0px);
+  opacity: 0.62;
+}
 
 /* 2. Neon Vinyl */
 .cadence-root[data-stage="neon-vinyl"] .cadence-cover-frame { display: none; }
@@ -737,7 +866,9 @@
 
 /* Pause elemental motion when track pauses */
 .cadence-root[data-playing="false"] .cadence-elementals *,
-.cadence-root[data-reduced-motion="true"] .cadence-elementals * {
+.cadence-root[data-playing="false"] .cadence-el-group--ember *,
+.cadence-root[data-reduced-motion="true"] .cadence-elementals *,
+.cadence-root[data-reduced-motion="true"] .cadence-el-group--ember * {
   animation-play-state: paused !important;
 }
 
@@ -761,6 +892,15 @@
   font-weight: 700;
 }
 
+.cadence-root[data-stage="ember-drift"] .cadence-mesh {
+  opacity: 0;
+}
+
+.cadence-root[data-stage="ember-drift"] .cadence-glass-veil {
+  background: transparent;
+  backdrop-filter: none;
+}
+
 /* Kinetic Lyric Layers (Summon + Dismiss in dynamic screen positions) */
 .cadence-k-canvas {
   position: relative;
@@ -774,7 +914,12 @@
   will-change: opacity, transform, filter;
 }
 
-.cadence-root[data-k-morph="out"] .cadence-k-canvas {
+.cadence-root[data-stage="ember-drift"] .cadence-k-canvas {
+  display: none;
+}
+
+.cadence-root[data-k-morph="out"] .cadence-k-canvas,
+.cadence-root[data-k-morph="out"] .ember-camera-viewport {
   opacity: 0;
   transform: scale(0.985);
   filter: blur(8px);
@@ -992,55 +1137,214 @@
 }
 
 /* ---------------------------------------------------------
-   STAGE 6: EMBER DRIFT (Rising Motes + Smoke Dissolve)
+   STAGE 6: EMBER (Z-Axis Rack-Focus + Swiss Poster)
    --------------------------------------------------------- */
-.ember-horizon {
+.cadence-el-group--ember {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  transform: none;
+  filter: none;
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.95s;
+}
+
+.cadence-el-group--ember::after {
+  content: "";
   position: absolute;
-  inset: auto -10% -18% -10%;
-  height: 46vh;
-  background: radial-gradient(ellipse at 50% 100%, rgba(var(--accent-rgb), 0.35), rgba(236, 72, 153, 0.14) 48%, transparent 74%);
-  filter: blur(44px);
-  animation: ember-breathe 5s ease-in-out infinite alternate;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(6, 7, 10, 0.22) 0%, rgba(6, 7, 10, 0.78) 100%);
 }
 
-.ember-mote {
+.cadence-root[data-stage="ember-drift"] .cadence-el-group--ember {
+  transform: none;
+  filter: none;
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.ember-living-art,
+.ember-living-video {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(28px) brightness(0.38) contrast(1.1);
+  transform: scale(1.3);
+  animation: ember-ken-burns 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.ember-living-art[src=""],
+.ember-living-art:not([src]) {
+  display: none;
+}
+
+.ember-living-video {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.cadence-el-group--ember[data-has-video="true"] .ember-living-video {
+  opacity: 1;
+}
+
+@keyframes ember-ken-burns {
+  0% { transform: scale(1.3) translate3d(0%, 0%, 0); }
+  33% { transform: scale(1.38) translate3d(-2.4%, -1.6%, 0); }
+  66% { transform: scale(1.34) translate3d(2.2%, 1.8%, 0); }
+  100% { transform: scale(1.3) translate3d(0%, 0%, 0); }
+}
+
+.ember-camera-viewport {
+  display: none;
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  transition:
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform, filter;
+}
+
+.cadence-root[data-stage="ember-drift"] .ember-camera-viewport {
+  display: block;
+}
+
+.ember-poster-layer {
   position: absolute;
-  bottom: -24px;
-  width: 5px;
-  height: 5px;
-  border-radius: 999px;
-  background: #ffd79a;
-  box-shadow: 0 0 12px 2px rgba(255, 196, 107, 0.75);
-  left: calc(var(--mx, 50) * 1%);
-  animation: ember-rise calc(var(--md, 7) * 1s) linear infinite;
-  animation-delay: calc(var(--ml, 0) * -1s);
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 5vh, 56px) clamp(16px, 4vw, 64px);
+  pointer-events: none;
+  opacity: 0;
+  will-change: opacity, transform, filter;
 }
 
-@keyframes ember-breathe {
-  0% { opacity: 0.65; transform: scaleY(0.96); }
-  100% { opacity: 1; transform: scaleY(1.08); }
-}
-@keyframes ember-rise {
-  0% { transform: translate3d(0, 0, 0) scale(0.6); opacity: 0; }
-  15% { opacity: 0.9; }
-  80% { opacity: 0.45; }
-  100% { transform: translate3d(calc(var(--mdrift, 24) * 1px), -95vh, 0) scale(1.25); opacity: 0; }
+.ember-poster-layer.is-entering {
+  animation: ember-rack-enter 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.cadence-root[data-stage="ember-drift"] .cadence-k-slot.is-entering .k-word {
-  animation: ember-word-in 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--wi, 0) * 52ms);
-}
-.cadence-root[data-stage="ember-drift"] .cadence-k-slot.is-exiting .cadence-k-phrase {
-  animation: ember-phrase-out 0.55s ease-out forwards;
+.ember-poster-layer.is-exiting {
+  animation: ember-rack-exit 0.42s ease-in forwards;
 }
 
-@keyframes ember-word-in {
-  from { opacity: 0; transform: translateY(20px) scale(0.94); filter: blur(10px); text-shadow: 0 0 32px var(--accent); }
-  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); text-shadow: 0 4px 28px rgba(var(--accent-rgb), 0.34); }
+@keyframes ember-rack-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(12px);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
 }
-@keyframes ember-phrase-out {
-  to { opacity: 0; transform: translateY(-48px) scale(1.04); filter: blur(12px); letter-spacing: 0.04em; }
+
+@keyframes ember-rack-exit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.14);
+    filter: blur(12px);
+  }
+}
+
+.ember-poster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(10px, 1.8vh, 22px);
+  max-width: min(1040px, 88vw);
+  animation: ember-lens-drift 6s linear forwards;
+  will-change: transform;
+}
+
+.cadence-root[data-playing="false"] .ember-poster {
+  animation-play-state: paused;
+}
+
+@keyframes ember-lens-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.045);
+  }
+}
+
+.ember-poster-sub {
+  font-size: clamp(0.85rem, 1.3vw, 1.15rem);
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.68;
+  color: #f8f8f8;
+  line-height: 1.45;
+  max-width: min(680px, 84vw);
+}
+
+.ember-poster-hero {
+  font-size: clamp(3.2rem, 7.5vw, 6.4rem);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+  color: #f8f8f8;
+  overflow-wrap: anywhere;
+}
+
+.cadence-root[data-stage="ember-drift"] .cadence-k-watermark {
+  color: rgba(248, 248, 248, 0.44);
+}
+.cadence-root[data-stage="ember-drift"] .cadence-k-watermark strong {
+  color: rgba(248, 248, 248, 0.84);
+}
+.cadence-root[data-stage="ember-drift"] .cadence-k-preview {
+  color: rgba(248, 248, 248, 0.38);
+}
+.cadence-root[data-stage="ember-drift"] .cadence-k-preview:hover {
+  color: #f8f8f8;
+}
+
+/* Reduced motion fallback: static centered fade, no Z-axis rack-focus */
+.cadence-root[data-stage="ember-drift"][data-reduced-motion="true"] .ember-poster-layer.is-entering {
+  animation: none;
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: opacity 0.25s ease;
+}
+
+.cadence-root[data-stage="ember-drift"][data-reduced-motion="true"] .ember-poster-layer.is-exiting {
+  animation: none;
+  opacity: 0;
+  transform: none;
+  filter: none;
+  transition: opacity 0.2s ease;
+}
+
+.cadence-root[data-stage="ember-drift"][data-reduced-motion="true"] .ember-poster {
+  animation: none;
+  transform: none;
 }
 
 /* ---------------------------------------------------------

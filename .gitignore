@@ -24,3 +24,6 @@ build/
 .env
 .env.*
 node_modules/
+
+# Graphify local analysis output
+graphify-out/
